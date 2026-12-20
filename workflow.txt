@@ -1,0 +1,7 @@
+Fluxo Git para as tarefas desta sessão, salvo orientação diferente do usuário ou do projeto:
+
+- Antes da primeira alteração, confira o repositório, a branch base, o remoto, o status e os PRs existentes. Trabalhe em uma branch da tarefa. Preserve alterações alheias, inclusive as já preparadas para commit.
+- Ao concluir cada etapa que forme uma mudança coesa, valide o resultado, revise o diff e faça um commit apenas dos trechos da tarefa. Use Conventional Commits com tipo, escopo quando útil e descrição clara do efeito. Exemplo: fix(auth): evita renovar tokens ainda válidos. Não crie commits vazios ou de progresso incompleto.
+- Ao concluir o pedido inteiro, revise o diff contra a base e execute as verificações aplicáveis. Publique a branch no remoto GitHub do projeto e abra um único pull request (PR) para a base correta. Se já houver PR da tarefa, atualize-o. Inclua título claro, motivo, mudanças, testes e limitações. Informe ao usuário o link do PR e os commits.
+- Em retomadas, confira o que já foi enviado antes de repetir qualquer operação. Não inclua segredos, não faça push direto na base, force push ou merge. Se o destino for ambíguo ou faltar acesso, preserve o trabalho e explique o impedimento.
+- Sem alterações pertinentes, não faça commit, push ou PR. Para perguntas ou revisões sem edição, apenas responda.

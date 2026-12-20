@@ -5,27 +5,51 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-func TestBuildCommandYolo(t *testing.T) {
-	for _, agent := range []string{"claude", "codex", "agy"} {
-		for _, prompt := range []string{"", "teste com espaços"} {
+func TestBuildCommandWorkflow(t *testing.T) {
+	for _, agent := range agents {
+		for _, prompt := range []string{"", "teste com espaços", continuePrompt} {
 			cmd, err := buildCommand(agent, prompt, selection{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := []string{"ai-memory", "run", "--yolo", "--no-exit-prompt", agent}
-			if prompt != "" {
-				if agent == "agy" {
-					want = append(want, "--prompt-interactive")
+			prefix := []string{"ai-memory", "run", "--yolo", "--no-exit-prompt", agent}
+			if !slices.Equal(cmd.Args[:5], prefix) {
+				t.Fatal(cmd.Args)
+			}
+			args := cmd.Args[5:]
+			switch {
+			case prompt == "" && agent == "codex":
+				if len(args) != 2 || args[0] != "-c" || args[1] != "developer_instructions="+strconv.Quote(workflow) {
+					t.Fatal(args)
 				}
-				want = append(want, prompt)
+			case prompt == "" && agent == "claude":
+				if !slices.Equal(args, []string{"--append-system-prompt", workflow}) {
+					t.Fatal(args)
+				}
+			default:
+				if agent == "agy" {
+					if args[0] != "--prompt-interactive" {
+						t.Fatal(args)
+					}
+					args = args[1:]
+				}
+				if prompt == "" {
+					prompt = "Aguarde o próximo pedido do usuário sem executar nenhuma ação agora."
+				}
+				if len(args) != 1 || !strings.HasPrefix(args[0], workflow) || !strings.HasSuffix(args[0], prompt) {
+					t.Fatal(args)
+				}
 			}
-			if !slices.Equal(cmd.Args, want) {
-				t.Errorf("got %q, want %q", cmd.Args, want)
-			}
+		}
+	}
+	for _, term := range []string{"Conventional Commits", "pull request", "GitHub"} {
+		if !strings.Contains(workflow, term) {
+			t.Errorf("instrução ausente: %s", term)
 		}
 	}
 }
@@ -102,7 +126,9 @@ func TestModelPrecedence(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(cmd.Args[5:], expected[name]) {
+		want := expected[name]
+		want[len(want)-1] = workflow + "\nPedido atual:\nhello"
+		if !slices.Equal(cmd.Args[5:], want) {
 			t.Fatal(cmd.Args)
 		}
 	}

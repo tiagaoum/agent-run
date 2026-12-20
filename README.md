@@ -47,6 +47,27 @@ agent-run --status --priority codex::high,claude:opus:max
 Coloque as opções antes da tarefa. Use `--` antes de um texto que comece
 com hífen. Sem tarefa inicial, digite diretamente na sessão.
 
+## Commits e pull requests
+
+O [fluxo Git](workflow.txt) acompanha a abertura da sessão e a retomada
+automática. O agente recebe instruções para trabalhar em uma branch da
+tarefa, validar cada mudança coesa e registrar um Conventional Commit
+descritivo, como `fix(auth): evita renovar tokens ainda válidos`.
+
+Ao terminar o pedido, o agente deve publicar a branch e abrir ou atualizar
+um único PR no GitHub com o motivo, as alterações e os testes. É necessário
+acesso ao remoto. O agente deve informar o link e os commits ou explicar
+o impedimento. Perguntas sem alterações dispensam commit e PR.
+
+Essas instruções orientam o agente. O supervisor não cria commits nem publica
+automaticamente ao encerrar o terminal. Peça explicitamente para manter
+o trabalho local quando não quiser publicar.
+
+Com uma tarefa inicial, as instruções acompanham o texto enviado. Sem
+tarefa, o Codex usa `developer_instructions` apenas nessa sessão, o que
+substitui um valor personalizado dessa opção. O Claude recebe instruções
+adicionais e o Antigravity recebe uma mensagem inicial para aguardar o pedido.
+
 ## Escolha dos agentes
 
 - `--priority` define a lista completa, sem repetições. O formato é
