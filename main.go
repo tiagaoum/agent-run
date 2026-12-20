@@ -897,6 +897,8 @@ var limitPatterns = map[string][]*regexp.Regexp{
 	},
 }
 
+var codexReset = regexp.MustCompile(`(?i)\b(?:resets?|try again|retry|available again)\s+(?:in\s+\d+|at\s+\d|\d{1,2}:\d{2}|on\s+\w+\s+\d)`)
+
 var resetEvidence = regexp.MustCompile(
 	`(?i)\b(resets?|try again in|try again at|retry in|available again)\b`,
 )
@@ -933,7 +935,11 @@ func detectLimit(
 
 		confidence := ConfidenceMedium
 
-		if resetEvidence.MatchString(relevant) {
+		evidence := resetEvidence
+		if agent == "codex" {
+			evidence = codexReset
+		}
+		if evidence.MatchString(relevant) {
 			confidence = ConfidenceHigh
 		}
 
@@ -1233,7 +1239,7 @@ func runAgentSession(
 			if opts.AutoFailover &&
 				candidate != nil &&
 				candidate.Confidence == ConfidenceHigh &&
-				exitErr != nil {
+				exitErr != nil && (agent != "codex" || !codexAvailable(ctx)) {
 
 				return SessionResult{
 					Limited: true,
@@ -1251,6 +1257,13 @@ func runAgentSession(
 			opts.AutoFailover &&
 			candidate.Confidence == ConfidenceHigh &&
 			time.Since(candidateAt) >= confirmationDelay {
+
+			if agent == "codex" && codexAvailable(ctx) {
+				candidate = nil
+				rb.Reset()
+				debugf(opts, "Codex confirmou cota disponível. Alerta descartado.")
+				continue
+			}
 
 			logf(
 				"Limite provável em %s. Encerrando sessão.",
@@ -1406,6 +1419,8 @@ func runAgentSession(
 						}
 
 						candidate = &event
+					} else if candidate != nil {
+						candidate = nil
 					} else if !mediumReported {
 						mediumReported = true
 
@@ -1551,7 +1566,7 @@ func printStatus(
 	store *StateStore,
 	opts Options,
 ) error {
-	state, err := store.Load()
+	state, err := store.loadForSelection(context.Background(), opts.Order)
 
 	if err != nil {
 		return err
@@ -1606,7 +1621,7 @@ func printStatus(
 	)
 
 	fmt.Println(
-		"nativo = configuração da CLI. Login informado pelas CLIs. Disponibilidade baseada nos cooldowns locais, sem consulta de saldo.",
+		"nativo = configuração da CLI. Login informado pelas CLIs. Cooldown local do Codex conferido com a CLI quando disponível.",
 	)
 
 	return nil
@@ -1849,7 +1864,7 @@ func supervise(
 			return err
 		}
 
-		state, err := store.Load()
+		state, err := store.loadForSelection(ctx, order)
 
 		if err != nil {
 			return err

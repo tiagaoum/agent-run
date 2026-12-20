@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBuildCommandYolo(t *testing.T) {
@@ -126,4 +127,67 @@ func TestHelpCoversOptions(t *testing.T) {
 			t.Errorf("opção ausente na ajuda: --%s", f.Name)
 		}
 	})
+}
+
+func TestCodexLimitEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		output string
+		block  bool
+	}{
+		{"Codex usage limit reached in test output. git reset --soft HEAD", false},
+		{"You've hit your usage limit. Your settings reset automatically.", false},
+		{"You've hit your usage limit. Try again in 2 hours.", true},
+		{"You've hit your usage limit. Try again at 16:30.", true},
+	} {
+		event, ok := detectLimit("codex", tc.output, defaultCooldown)
+		if (ok && event.Confidence == ConfidenceHigh) != tc.block {
+			t.Errorf("%q: confidence=%v cooldown=%v", tc.output, event.Confidence, event.Cooldown)
+		}
+	}
+}
+
+func TestCodexCooldownReconciliation(t *testing.T) {
+	for _, tc := range []struct {
+		name, response string
+		clear          bool
+	}{
+		{"available", `{"limitId":"codex","primary":{"usedPercent":21,"resetsAt":4102444800},"secondary":{"usedPercent":5,"resetsAt":4102444800}}`, true},
+		{"weekly limit", `{"limitId":"codex","primary":{"usedPercent":21,"resetsAt":4102444800},"secondary":{"usedPercent":100,"resetsAt":4102444800}}`, false},
+		{"primary limit", `{"limitId":"codex","primary":{"usedPercent":100,"resetsAt":4102444800},"secondary":{"usedPercent":5,"resetsAt":4102444800}}`, false},
+		{"missing data", "{}", false},
+		{"failed query", "invalid", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("XDG_STATE_HOME", dir)
+			t.Setenv("PATH", dir)
+			mock := `#!/bin/sh
+read -r init
+echo '{"id":1,"result":{}}'
+read -r ready
+read -r query
+echo '{"id":2,"result":{"rateLimits":` + tc.response + `}}'
+`
+			if err := os.WriteFile(filepath.Join(dir, "codex"), []byte(mock), 0700); err != nil {
+				t.Fatal(err)
+			}
+			store, err := newStateStore()
+			if err != nil {
+				t.Fatal(err)
+			}
+			deadline := time.Now().Add(time.Hour)
+			for _, name := range []string{"codex", "agy"} {
+				if err := store.SetCooldown(name, deadline); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := store.loadForSelection(t.Context(), []string{"codex"}); err != nil {
+				t.Fatal(err)
+			}
+			state, err := store.Load()
+			if err != nil || state.Cooldowns["codex"].IsZero() != tc.clear || !state.Cooldowns["agy"].Equal(deadline) {
+				t.Fatal(state, err)
+			}
+		})
+	}
 }

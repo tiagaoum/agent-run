@@ -95,7 +95,11 @@ uma sessão com `arun`.
 Ao abrir uma sessão, o programa consulta o login dos agentes selecionados.
 Se algum estiver desconectado, pressione Enter para entrar ou `n` para
 recusar. Uma consulta inconclusiva permite que a própria CLI verifique
-o acesso. O status mostra os bloqueios locais e não confirma saldo.
+o acesso. O status mostra os bloqueios locais. Quando há um bloqueio ativo do Codex,
+o status e a seleção consultam as janelas de uso via `codex app-server`.
+Se ambas indicarem cota disponível, o programa remove o bloqueio do Codex.
+Uma resposta incompleta ou indisponível preserva o bloqueio. A mesma
+verificação protege a sessão antes de uma troca por limite detectado.
 
 | Opção | Comportamento | Padrão |
 | --- | --- | --- |

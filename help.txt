@@ -63,8 +63,9 @@ booleanas de um alias, por exemplo arun --auto-continue=false.
 
 CONSULTAS E DIAGNÓSTICO
   --status            Mostra ordem, modelo, esforço, login e cooldown local.
-                      "nativo" indica que a CLI escolhe o valor. A consulta
-                      não confirma saldo nem testa uma tarefa real.
+                      "nativo" indica que a CLI escolhe o valor. Se houver
+                      bloqueio do Codex, consulta as duas janelas de uso e
+                      remove o bloqueio se ambas tiverem cota disponível.
   --models            Lista modelos e esforços dos agentes selecionados.
                       Para Claude, mostra exemplos e indica o comando /model.
   --doctor            Verifica executáveis, terminal, estado local e Git.
