@@ -1,0 +1,7 @@
+/agent-run
+/agent-run.test
+/coverage.out
+/coverage.html
+.env
+.env.*
+!.env.example

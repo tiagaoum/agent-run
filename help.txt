@@ -1,0 +1,105 @@
+agent-run [opções] [--] ["tarefa inicial"]
+
+Inicia uma sessão interativa via ai-memory run --yolo. O modo YOLO desativa
+as confirmações de permissão da CLI. Use em projetos de confiança.
+
+INÍCIO RÁPIDO
+  arun "Revise as mudanças e rode os testes"
+  arcodex --effort high "Investigue a falha de compilação"
+  arun --priority claude:opus:max,codex,agy --max-switches 2
+  agent-run --priority codex --model gpt-6.3-astra --effort high
+
+Coloque as opções antes da tarefa. Use -- se o texto começar com hífen.
+Sem tarefa, a sessão abre para você digitar. Execute --help para consultar
+esta ajuda, pois a palavra help sozinha é tratada como tarefa.
+
+ESCOLHA DOS AGENTES
+  --priority LISTA    Define a ordem e restringe a sessão aos agentes listados.
+                      Substitui AGENT_RUN_PRIORITY. Sem ambas, a ordem é
+                      claude,codex,agy. Separe por vírgulas e evite repetições.
+  --start AGENTE      Move claude, codex ou agy para o início da fila.
+                      Pode incluir um agente ausente da variável de ambiente.
+                      Com --priority, ele precisa estar na lista explícita.
+  --model MODELO      Escolhe o modelo do primeiro agente da fila.
+  --effort NÍVEL      Define o esforço de raciocínio desse mesmo agente.
+
+Cada item aceita agente, agente:modelo, agente:modelo:esforço ou agente::esforço.
+Exemplo com parâmetros independentes para cada agente
+  arun --priority codex:gpt-6.3-astra:high,agy:gemini-4-neon-xhigh:xhigh,claude:opus:max
+
+O primeiro agente mantém seus parâmetros mesmo se estiver em cooldown.
+Os demais usam suas próprias configurações. Para cada campo, prevalece a
+primeira definição encontrada nesta ordem
+  1. --model ou --effort para o primeiro agente após aplicar --start
+  2. Campo do item na lista de prioridade em uso
+  3. Variável de ambiente específica do agente
+  4. Configuração nativa da CLI
+
+Níveis aceitos pelo agent-run
+  Claude          low, medium, high, xhigh, max
+  Codex           none, minimal, low, medium, high, xhigh, max, ultra, persistent
+  Antigravity     none, low, medium, high, xhigh, max
+O suporte depende do modelo e da conta. Consulte --models antes de escolher.
+
+LOGIN, TROCAS E ESPERA
+  Ao iniciar, o programa verifica o login dos agentes selecionados. Enter
+  aceita a oferta de login e n recusa. Se a consulta for inconclusiva,
+  a CLI ainda poderá abrir. Nas trocas, agentes desconectados são ignorados.
+
+  --auto-failover     Troca de agente ao detectar limite com evidência de
+                      renovação da cota. Desativado por padrão.
+  --auto-continue     Envia uma instrução de retomada ao próximo agente.
+                      Exige --auto-failover. Desativado por padrão.
+  --max-switches N    Máximo de trocas por execução. Padrão 6. Zero impede
+                      trocas após um limite.
+  --cooldown TEMPO    Bloqueio local quando o horário de renovação é incerto.
+                      Padrão 30m. Deve ser maior que zero e no máximo 720h.
+  --max-wait TEMPO    Espera acumulada máxima se todos estiverem em cooldown.
+                      Padrão 6h. Zero impede a espera. Ctrl+C cancela.
+  --no-wait           Encerra se todos estiverem em cooldown.
+
+Use durações como 30s, 15m ou 1h30m. Use =false para desativar opções
+booleanas de um alias, por exemplo arun --auto-continue=false.
+
+CONSULTAS E DIAGNÓSTICO
+  --status            Mostra ordem, modelo, esforço, login e cooldown local.
+                      "nativo" indica que a CLI escolhe o valor. A consulta
+                      não confirma saldo nem testa uma tarefa real.
+  --models            Lista modelos e esforços dos agentes selecionados.
+                      Para Claude, mostra exemplos e indica o comando /model.
+  --doctor            Verifica executáveis, terminal, estado local e Git.
+  --verbose           Exibe detalhes adicionais durante a execução.
+  --version           Exibe a versão e sai.
+  -h, --help          Mostra esta ajuda e sai.
+
+ATALHOS DO ZSH
+  arun                Ativa --auto-failover e --auto-continue.
+  arcodex             Como arun, com --start codex.
+  arclaude            Como arun, com --start claude.
+  aragy               Como arun, com --start agy.
+  arstatus            agent-run --status
+  armodels            agent-run --models
+  ardoctor            agent-run --doctor
+  arhelp              agent-run --help
+
+CONFIGURAÇÃO PERMANENTE
+  Exemplo para ~/.zshrc. Recarregue com source ~/.zshrc após editar.
+
+  export AGENT_RUN_PRIORITY="codex,agy,claude"
+  export AGENT_RUN_CODEX_MODEL="gpt-6.3-astra"
+  export AGENT_RUN_CODEX_EFFORT="high"
+  export AGENT_RUN_AGY_MODEL="gemini-4-neon-xhigh"
+  export AGENT_RUN_AGY_EFFORT="xhigh"
+  export AGENT_RUN_CLAUDE_MODEL="opus"
+  export AGENT_RUN_CLAUDE_EFFORT="max"
+
+  Os cooldowns ficam em ~/.local/state/agent-run/state.json ou em
+  $XDG_STATE_HOME/agent-run/state.json se XDG_STATE_HOME for definido.
+  Use um caminho absoluto para XDG_STATE_HOME.
+
+EXEMPLOS
+  arstatus --priority codex::max,claude          Conferir sem iniciar sessão
+  armodels --priority agy                        Consultar só o Antigravity
+  arun --priority codex,claude --no-wait         Usar apenas dois agentes
+  arun --cooldown 20m --max-wait 1h30m           Ajustar bloqueio e espera
+  agent-run --auto-failover --auto-continue      Executar sem alias
