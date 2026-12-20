@@ -13,6 +13,13 @@ Coloque as opções antes da tarefa. Use -- se o texto começar com hífen.
 Sem tarefa, a sessão abre para você digitar. Execute --help para consultar
 esta ajuda, pois a palavra help sozinha é tratada como tarefa.
 
+COMMITS E PULL REQUESTS
+  O agente recebe instruções para validar e registrar cada mudança coesa
+  com Conventional Commits e, ao concluir o pedido, publicar a branch e
+  abrir ou atualizar um único PR no GitHub. Sem alterações, não há PR.
+  Para manter o trabalho local, indique isso no pedido. O supervisor não
+  publica por conta própria ao sair.
+
 ESCOLHA DOS AGENTES
   --priority LISTA    Define a ordem e restringe a sessão aos agentes listados.
                       Substitui AGENT_RUN_PRIORITY. Sem ambas, a ordem é
