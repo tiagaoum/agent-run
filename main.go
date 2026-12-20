@@ -66,7 +66,7 @@ Preserve todas as alterações existentes.
 Não reinicie a implementação do zero.
 Não faça reset, checkout destrutivo ou limpeza de arquivos.
 Não repita operações com efeitos externos sem verificar seu estado.
-Não execute deploy, push, pagamentos ou migrations destrutivas sem autorização.
+Siga o fluxo Git da sessão para publicar a branch da tarefa. Não execute deploy, pagamentos ou migrations destrutivas sem autorização.
 
 Continue a partir da próxima etapa pendente.
 
@@ -961,6 +961,27 @@ func detectLimit(
 // CONSTRUÇÃO DO COMANDO
 // ============================================================
 
+//go:embed workflow.txt
+var workflow string
+
+// Preserve interactive startup when the CLI supports session instructions.
+func withWorkflow(args []string, agent, prompt string) []string {
+	if prompt == "" {
+		switch agent {
+		case "codex":
+			return append(args, "-c", "developer_instructions="+strconv.Quote(workflow))
+		case "claude":
+			return append(args, "--append-system-prompt", workflow)
+		case "agy":
+			prompt = "Aguarde o próximo pedido do usuário sem executar nenhuma ação agora."
+		}
+	}
+	if agent == "agy" {
+		args = append(args, "--prompt-interactive")
+	}
+	return append(args, workflow+"\nPedido atual:\n"+prompt)
+}
+
 func buildCommand(
 	agent string,
 	prompt string,
@@ -981,19 +1002,7 @@ func buildCommand(
 	}
 
 	args = append(args, settings.args(agent)...)
-	if prompt != "" {
-		switch agent {
-		case "claude", "codex":
-			args = append(args, prompt)
-
-		case "agy":
-			args = append(
-				args,
-				"--prompt-interactive",
-				prompt,
-			)
-		}
-	}
+	args = withWorkflow(args, agent, prompt)
 
 	cmd := exec.Command(
 		"ai-memory",
